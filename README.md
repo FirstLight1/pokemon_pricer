@@ -1,48 +1,38 @@
 # Pokémon TCG Price Checker
 
-A small web app that looks up Pokémon trading card prices. It prefers CardMarket (EU, €) data and falls back to TCGPlayer (US, $ converted to €) when CardMarket prices aren't available.
+Look up a card by name or collector number. Results include the image, set, rarity and available prices.
 
-## Features
+[Try the live app](https://pokemontcgpricecheck.netlify.app/) · [Search logic](script.js) · [Netlify function](functions/pokemon-api.js)
 
-- Search by name (`Pikachu`), by number (`25`), or both (`Pikachu 25/124`)
-- Shows card image, set, rarity, and prices (average sell, 7-day average, trend, low, low foil)
-- Auto-converts USD → EUR when falling back to TCGPlayer
-- API key kept server-side via a Netlify Function proxy
+![Search results for Pikachu showing different printings and price fields](docs/images/results.webp)
 
-## Stack
+## Try a search
 
-- Static frontend: `index.html`, `style.css`, `script.js`
-- Netlify Function (`functions/pokemon-api.js`) proxies requests to the [Pokémon TCG API](https://pokemontcg.io/) using `axios`
+Enter `Pikachu` for a name, `25` for a number or `Pikachu 25/124` for both. The parser uses the numerator for the number filter. Confirm the set and artwork in the results.
 
-## Setup
-
-1. Install dependencies:
-   ```
-   npm install
-   ```
-2. Get an API key from [pokemontcg.io](https://dev.pokemontcg.io/).
-3. In Netlify, set the environment variable:
-   - `POKEMON_TCG_API_KEY` = your key
+Cardmarket is the preferred source. When its primary fields are unavailable, the app uses the first TCGplayer price variant and converts USD to EUR at a fixed **0.92** rate. Treat conversions as estimates and verify the finish, currency and listing before buying or selling.
 
 ## Local development
 
-Use the Netlify CLI to run the static site together with the function:
+Use Node.js 22 and npm. Request a [Pokémon TCG API key](https://dev.pokemontcg.io/) and keep it out of the client files.
 
-```
-npm install -g netlify-cli
-netlify dev
-```
-
-Then open the local URL it prints (usually `http://localhost:8888`).
-
-## Deploy
-
-Deploys to Netlify. The redirect in `netlify.toml` routes `/api/*` to the function:
-
-```
-/api/pokemon-api?q=...  →  /.netlify/functions/pokemon-api?q=...
+```sh
+git clone https://github.com/FirstLight1/pokemon_pricer.git
+cd pokemon_pricer
+npm ci
+cp .env.example .env
 ```
 
-## Notes
+Set `POKEMON_TCG_API_KEY` in the local file. Run `npx netlify-cli dev` and open the URL it prints. A static file server alone cannot run the API proxy.
 
-- The USD→EUR rate is a hardcoded constant (`0.92`) in `script.js`. Adjust as needed.
+## Request path
+
+```mermaid
+flowchart LR
+    A[Search form] --> B["/api/pokemon-api?q=..."]
+    B --> C[Netlify Function]
+    C --> D[Pokémon TCG API]
+    D --> C --> A
+```
+
+[netlify.toml](netlify.toml) maps the API path to the function. For deployment, configure the key in Netlify for the Functions runtime. Avoid publishing local environment files. Test a name, a number, a missing result and a failed request. The browser should call only the local API route for the card query.
